@@ -1,0 +1,92 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build típusa'
+        required: true
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release-signed
+  push:
+    branches:
+      - main
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repó kiadása
+        uses: actions/checkout@v4
+
+      - name: Node.js telepítése
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Java 17 telepítése
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Android SDK beállítása
+        uses: android-actions/setup-android@v3
+
+      - name: Függőségek telepítése
+        run: npm ci
+
+      - name: Android projekt létrehozása (ha még nincs a repóban)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Capacitor szinkronizálás
+        run: npx cap sync android
+
+      - name: Debug APK fordítása
+        if: inputs.build_type != 'release-signed'
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Aláírt Release APK fordítása
+        if: inputs.build_type == 'release-signed'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=app/release-keystore.jks \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD" \
+            --stacktrace
+
+      - name: Debug APK feltöltése Artifactként
+        if: inputs.build_type != 'release-signed'
+        uses: actions/upload-artifact@v4
+        with:
+          name: merohelyi-kozpont-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Release APK feltöltése Artifactként
+        if: inputs.build_type == 'release-signed'
+        uses: actions/upload-artifact@v4
+        with:
+          name: merohelyi-kozpont-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
