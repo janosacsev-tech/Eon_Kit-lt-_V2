@@ -1,0 +1,9 @@
+{
+  "appId": "hu.acsjanos.merohelyi",
+  "appName": "Mérőhelyi Központ",
+  "webDir": "www",
+  "server": {
+    "url": "https://script.google.com/macros/s/AKfycbxL11keAoSUw6l5ZSQP9nOjU5r22EDiDQ4YwXxoXuxU1jNFJXm_t7ukyNCgEZjiYIlY/exec",
+    "cleartext": false
+  }
+}
