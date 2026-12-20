@@ -26,8 +26,7 @@ jobs:
       - name: Node.js telepítése
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
 
       - name: Java 17 telepítése
         uses: actions/setup-java@v4
@@ -39,7 +38,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Függőségek telepítése
-        run: npm ci
+        run: npm install
 
       - name: Android projekt létrehozása (ha még nincs a repóban)
         run: |
